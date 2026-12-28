@@ -200,7 +200,23 @@ export function initClock({ onMidnight } = {}) {
     }, finishDelay);
   }
 
+  function handlePointerUp(event) {
+    if (event.pointerType === "touch") {
+      event.preventDefault();
+      start();
+    }
+  }
+
+  function handleTouchEnd(event) {
+    event.preventDefault();
+    start();
+  }
+
   startButton.addEventListener("click", start);
+  startButton.addEventListener("pointerup", handlePointerUp);
+  startButton.addEventListener("touchend", handleTouchEnd, {
+    passive: false
+  });
 
   return {
     start,
@@ -209,7 +225,8 @@ export function initClock({ onMidnight } = {}) {
       completed = true;
       timers.forEach((timer) => window.clearTimeout(timer));
       stopSnow();
-      startButton.removeEventListener("click", start);
+      startButton.removeEventListener("pointerup", handlePointerUp);
+      startButton.removeEventListener("touchend", handleTouchEnd);
     }
   };
 }
