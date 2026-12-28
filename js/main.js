@@ -88,10 +88,14 @@ function revealEnvelope() {
 }
 
 function openLetter() {
-  if (!envelopeReady || letterOpening) return;
+  if (letterOpening) return;
+
   letterOpening = true;
 
-  if (openLetterButton) openLetterButton.disabled = true;
+  if (openLetterButton) {
+    openLetterButton.disabled = true;
+  }
+
   envelope?.classList.add("is-opening");
   fireworksController?.stop();
 
@@ -99,7 +103,6 @@ function openLetter() {
     showScene(letterScene);
     letterController?.reset();
     letterOpening = false;
-    console.info("[STORY] Letter opened.");
   }, 820);
 }
 
@@ -177,9 +180,15 @@ if (!clockScene || !fireworksScene || !letterScene || !heartScene) {
 
 clockController = initClock({ onMidnight: beginFireworks });
 letterController = initLetter({ onComplete: beginHeartTransition });
-openLetterButton?.addEventListener("click", openLetter);
+if (openLetterButton) {
+  openLetterButton.addEventListener("click", openLetter);
 
-if (openLetterButton) openLetterButton.disabled = true;
+  openLetterButton.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "touch") {
+      openLetter();
+    }
+  });
+}
 
 window.addEventListener("pagehide", () => {
   timers.forEach((timer) => window.clearTimeout(timer));
