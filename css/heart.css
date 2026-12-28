@@ -1,0 +1,82 @@
+.scene--heart {
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(86, 26, 105, .25) 0%, transparent 48%),
+    linear-gradient(150deg, #080510 0%, #10091b 54%, #080612 100%);
+}
+#heartCanvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; outline: none; }
+.heart-finale-caption {
+  position: absolute;
+  z-index: 3;
+  right: 1rem;
+  bottom: max(1.1rem, env(safe-area-inset-bottom));
+  left: 1rem;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 750ms ease, transform 750ms ease;
+  pointer-events: none;
+}
+.heart-finale-caption.is-visible { opacity: 1; transform: translateY(0); }
+.heart-finale-caption h1 {
+  margin: 0;
+  color: #fff5ff;
+  font-family: var(--serif);
+  font-size: clamp(1.3rem, 3.5vw, 2rem);
+  font-weight: 400;
+  text-shadow: 0 0 18px rgba(255, 112, 202, .32);
+}
+.heart-finale-caption p { margin: .35rem 0; color: #dec8ec; font-family: var(--serif); font-size: clamp(.9rem, 2vw, 1.1rem); }
+.heart-finale-caption p span { color: #ff8acb; }
+.heart-finale-caption small { color: #b69acb; font-size: .62rem; letter-spacing: .2em; }
+
+
+/* ==================================
+   MOBILE RESPONSIVE — HEART
+================================== */
+
+@media (max-width: 600px) {
+  .scene--heart {
+    padding: 0;
+  }
+
+  #heartCanvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  .heart-finale-caption {
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    left: .7rem;
+    right: .7rem;
+  }
+
+  .heart-finale-caption h1 {
+    font-size: clamp(1.15rem, 5vw, 1.5rem);
+    line-height: 1.2;
+  }
+
+  .heart-finale-caption p {
+    font-size: .9rem;
+  }
+
+  .heart-finale-caption small {
+    font-size: .55rem;
+    letter-spacing: .13em;
+  }
+}
+
+@media (max-width: 360px) {
+  .heart-finale-caption h1 {
+    font-size: 1.05rem;
+  }
+}
+
+@media (max-height: 600px) {
+  .heart-finale-caption {
+    bottom: .5rem;
+  }
+
+  .heart-finale-caption h1 {
+    font-size: 1.15rem;
+  }
+}
