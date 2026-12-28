@@ -158,3 +158,10 @@
     margin-bottom: .5rem;
   }
 }
+
+.envelope-reveal .button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
+  z-index: 5;
+}
