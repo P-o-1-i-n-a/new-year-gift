@@ -230,3 +230,74 @@ button:focus-visible { outline: 2px solid #ffd1ed; outline-offset: 4px; }
 .scene:not(.is-active) * {
   pointer-events: none !important;
 }
+
+/* Lightweight flying phrases */
+
+.heart-flight-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout paint;
+}
+
+.heart-flight-phrase {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+
+  display: block;
+  white-space: nowrap;
+
+  color: hsl(var(--hue) 100% 83%);
+  font-family: var(--sans);
+  font-weight: 700;
+
+  text-shadow:
+    0 0 7px hsl(var(--hue) 100% 72% / 0.35);
+
+  opacity: 0;
+
+  transform:
+    translate3d(var(--start-x), var(--start-y), 0)
+    translate(-50%, -50%)
+    scale(0.72);
+
+  animation:
+    heart-phrase-flight
+    var(--duration)
+    linear
+    var(--delay)
+    infinite;
+
+  will-change: transform, opacity;
+}
+
+@keyframes heart-phrase-flight {
+  0% {
+    opacity: 0;
+
+    transform:
+      translate3d(var(--start-x), var(--start-y), 0)
+      translate(-50%, -50%)
+      scale(0.72);
+  }
+
+  9% {
+    opacity: 0.95;
+  }
+
+  80% {
+    opacity: 0.85;
+  }
+
+  100% {
+    opacity: 0;
+
+    transform:
+      translate3d(var(--end-x), var(--end-y), 0)
+      translate(-50%, -50%)
+      scale(1.75);
+  }
+}
