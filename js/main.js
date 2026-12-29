@@ -1,9 +1,9 @@
 
-import { initClock } from "./clock.js";
-import { startFireworks } from "./fireworks.js";
-import { initLetter } from "./letter.js";
-import { MovingHeart } from "./heart.js";
-import { LOVE_PHRASES } from "./phrases.js";
+import { initClock } from "./clock.js?v=20261229-2";
+import { startFireworks } from "./fireworks.js?v=20261229-2";
+import { initLetter } from "./letter.js?v=20261229-2";
+import { MovingHeart } from "./heart.js?v=20261229-2";
+import { LOVE_PHRASES } from "./phrases.js?v=20261229-2";
 
 const clockScene = document.querySelector("#clockScene");
 const fireworksScene = document.querySelector("#fireworksScene");
@@ -24,6 +24,7 @@ let clockController = null;
 let fireworksController = null;
 let letterController = null;
 let heartInstance = null;
+
 let envelopeReady = false;
 let fireworksStarted = false;
 let letterOpening = false;
@@ -53,16 +54,19 @@ function beginFireworks() {
   if (fireworksStarted) return;
 
   fireworksStarted = true;
+
   console.info("[STORY] Clock complete. Switching to fireworks.");
 
   showScene(fireworksScene);
 
   if (fireworksCopy) {
-    later(() => fireworksCopy.classList.add("is-visible"), 350);
+    later(() => {
+      fireworksCopy.classList.add("is-visible");
+    }, 350);
   }
 
   if (!(fireworksCanvas instanceof HTMLCanvasElement)) {
-    console.error("[STORY] Fireworks canvas is missing. Revealing the envelope as a fallback.");
+    console.error("[STORY] Fireworks canvas is missing.");
     later(revealEnvelope, 900);
     return;
   }
@@ -77,7 +81,10 @@ function beginFireworks() {
   }
 }
 
-// Show the envelope and enable its button.
+// =====================================
+// ENVELOPE
+// =====================================
+
 function revealEnvelope() {
   if (envelopeReady) return;
 
@@ -95,74 +102,92 @@ function revealEnvelope() {
     openLetterButton.disabled = false;
   }
 
-  console.info("[STORY] Envelope revealed.");
+  console.info("[STORY] Envelope revealed.", {
+    envelopeReady,
+    buttonExists: Boolean(openLetterButton),
+    buttonDisabled: openLetterButton?.disabled,
+    envelopeVisible: envelopeReveal?.classList.contains("is-visible")
+  });
 }
 
-// Open the letter.
-function openLetter() {
-  if (letterOpening) return;
+// =====================================
+// OPEN LETTER
+// =====================================
 
-  if (!envelopeReady) {
-    console.warn("[STORY] The envelope is not ready yet.");
+function openLetter(event) {
+  const envelopeVisible =
+    envelopeReveal?.classList.contains("is-visible") ?? false;
+
+  console.info("[LETTER] Click handler reached:", {
+    trusted: event?.isTrusted,
+    envelopeReady,
+    envelopeVisible,
+    letterOpening,
+    buttonDisabled: openLetterButton?.disabled
+  });
+
+  if (letterOpening) {
+    console.warn("[LETTER] Already opening.");
     return;
   }
 
+  // Synchronize JavaScript state with the actual visible envelope.
+  if (!envelopeReady && !envelopeVisible) {
+    console.error("[LETTER] Cannot open: envelope is not visible.");
+    return;
+  }
+
+  envelopeReady = true;
   letterOpening = true;
 
   if (openLetterButton) {
     openLetterButton.disabled = true;
   }
 
-  console.info("[STORY] Opening letter...");
-
   envelope?.classList.add("is-opening");
   fireworksController?.stop();
 
+  console.info("[LETTER] Opening animation started.");
+
   later(() => {
+    if (!letterScene) {
+      console.error("[LETTER] Letter scene is missing.");
+      letterOpening = false;
+      return;
+    }
+
     showScene(letterScene);
-    letterController?.reset();
+
+    try {
+      letterController?.reset();
+    } catch (error) {
+      console.error("[LETTER] Could not reset letter:", error);
+    }
 
     letterOpening = false;
 
-    console.info("[STORY] Letter opened.");
+    console.info("[LETTER] Letter opened successfully.");
   }, 820);
 }
 
-// Make the button respond to mouse, touch and pointer events.
+// Register only one click handler.
+// Browsers automatically generate click events for normal touch taps.
 if (openLetterButton) {
-  // It becomes enabled only after the envelope appears.
   openLetterButton.disabled = true;
 
-  // Make sure the button can receive touch interaction.
-  openLetterButton.style.position = "relative";
-  openLetterButton.style.zIndex = "10";
-  openLetterButton.style.pointerEvents = "auto";
-  openLetterButton.style.touchAction = "manipulation";
-
-  // Normal click and accessibility activation.
   openLetterButton.addEventListener("click", (event) => {
     event.preventDefault();
-    openLetter();
+    openLetter(event);
   });
 
-  // Modern mobile browsers.
-  openLetterButton.addEventListener("pointerup", (event) => {
-    if (event.pointerType === "touch") {
-      event.preventDefault();
-      openLetter();
-    }
-  });
-
-  // Fallback for browsers using touch events.
-  openLetterButton.addEventListener(
-    "touchend",
-    (event) => {
-      event.preventDefault();
-      openLetter();
-    },
-    { passive: false }
-  );
+  console.info("[LETTER] Button click handler registered.");
+} else {
+  console.error("[LETTER] Open letter button was not found.");
 }
+
+// =====================================
+// HEART TRANSITION
+// =====================================
 
 function createHeartParticles() {
   if (!transitionParticles) return;
@@ -264,12 +289,14 @@ function beginHeartTransition() {
   }, 3150);
 }
 
-// Validate the main scenes.
+// =====================================
+// INITIALIZATION
+// =====================================
+
 if (!clockScene || !fireworksScene || !letterScene || !heartScene) {
   console.error("[STORY] One or more scenes are missing in index.html.");
 }
 
-// Initialize controllers.
 clockController = initClock({
   onMidnight: beginFireworks
 });
@@ -278,7 +305,12 @@ letterController = initLetter({
   onComplete: beginHeartTransition
 });
 
-// Stop animations when the page is closed.
+console.info("[STORY] New Year experience initialized.");
+
+// =====================================
+// CLEANUP
+// =====================================
+
 window.addEventListener(
   "pagehide",
   () => {
@@ -292,8 +324,6 @@ window.addEventListener(
   },
   { once: true }
 );
-
-console.info("[STORY] New Year experience initialized.");
 
 // =====================================
 // BACKGROUND MUSIC
@@ -352,14 +382,12 @@ if (backgroundMusic && musicToggleButton) {
     }
   }
 
-  // Start music after the visitor presses the countdown button.
   startCountdownButton?.addEventListener(
     "click",
     playBackgroundMusic,
     { once: true }
   );
 
-  // Manual music control.
   musicToggleButton.addEventListener(
     "click",
     toggleBackgroundMusic
