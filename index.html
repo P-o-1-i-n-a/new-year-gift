@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#090612">
   <meta name="description" content="A little New Year story, made just for you.">
   <title>The Last Night of 2026</title>
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/clock.css">
-  <link rel="stylesheet" href="css/fireworks.css">
-  <link rel="stylesheet" href="css/letter.css">
-  <link rel="stylesheet" href="css/heart.css">
+  <link rel="stylesheet" href="css/style.css?v=20261229-3">
+  <link rel="stylesheet" href="css/clock.css?v=20261229-2">
+  <link rel="stylesheet" href="css/fireworks.css?v=20261229-2">
+  <link rel="stylesheet" href="css/letter.css?v=20261229-2">
+  <link rel="stylesheet" href="css/heart.css?v=20261229-2">
 </head>
 <body>
   <main id="app">
@@ -119,7 +119,7 @@
       <p class="transition-words" id="transitionWords">I love you.</p>
     </section>
 
-    <!-- 5. EXISTING MOVING HEART: original heart.js + phrases.js -->
+    <!-- 5. EXISTING MOVING HEART -->
     <section id="heartScene" class="scene scene--heart" aria-label="A heart made of love phrases in many languages">
       <canvas id="heartCanvas" aria-label="A moving heart made of love phrases in many languages."></canvas>
       <div class="heart-finale-caption" id="heartFinaleCaption">
@@ -131,11 +131,7 @@
   </main>
 
   <!-- Background music -->
-  <audio
-    id="backgroundMusic"
-    preload="auto"
-    loop
-  >
+  <audio id="backgroundMusic" preload="auto" loop>
     <source src="assets/audio/background.mp3" type="audio/mpeg">
   </audio>
 
@@ -150,7 +146,11 @@
     <span class="music-note">♫</span>
     <span id="musicToggleLabel">Music off</span>
   </button>
-  <noscript><p class="noscript-message">Please enable JavaScript to experience this little New Year story.</p></noscript>
-  <script type="module" src="js/main.js"></script>
+
+  <noscript>
+    <p class="noscript-message">Please enable JavaScript to experience this little New Year story.</p>
+  </noscript>
+
+  <script type="module" src="js/main.js?v=20261229-2"></script>
 </body>
 </html>
