@@ -3,6 +3,7 @@
     radial-gradient(ellipse at 50% 48%, rgba(107, 47, 143, .22), transparent 48%),
     linear-gradient(150deg, #080510, #120a20 58%, #080612);
 }
+
 .clock-content {
   position: relative;
   z-index: 2;
@@ -10,11 +11,15 @@
   width: min(92vw, 760px);
   flex-direction: column;
   align-items: center;
-  gap: clamp(1.15rem, 3vh, 2rem);
-  padding: 1.5rem 1rem;
+  gap: clamp(1rem, 3vh, 1.8rem);
+  padding: 1.25rem 1rem;
   text-align: center;
 }
-.clock-content .scene-title { max-width: 700px; }
+
+.clock-content .scene-title {
+  max-width: 700px;
+}
+
 .clock-aura {
   display: grid;
   width: clamp(230px, 42vh, 340px);
@@ -23,8 +28,9 @@
   border: 1px solid rgba(226, 158, 255, .12);
   border-radius: 50%;
   background: radial-gradient(circle, rgba(161, 88, 194, .13), rgba(109, 50, 145, .045) 58%, transparent 70%);
-  box-shadow: 0 0 48px rgba(169, 80, 196, .12), inset 0 0 38px rgba(184, 110, 211, .08);
+  box-shadow: 0 0 44px rgba(169, 80, 196, .12), inset 0 0 32px rgba(184, 110, 211, .08);
 }
+
 .clock-face {
   position: relative;
   width: 83%;
@@ -32,8 +38,9 @@
   border: 1px solid rgba(255, 218, 249, .42);
   border-radius: 50%;
   background: radial-gradient(circle at 38% 30%, rgba(255,255,255,.075), transparent 42%), linear-gradient(145deg, rgba(43, 25, 61, .94), rgba(16, 11, 31, .97));
-  box-shadow: 0 0 28px rgba(205, 107, 211, .2), inset 0 0 24px rgba(207, 135, 232, .09);
+  box-shadow: 0 0 26px rgba(205, 107, 211, .18), inset 0 0 22px rgba(207, 135, 232, .09);
 }
+
 .clock-face::before {
   position: absolute;
   inset: 7%;
@@ -41,7 +48,12 @@
   border-radius: 50%;
   content: "";
 }
-.clock-ticks { position: absolute; inset: 0; }
+
+.clock-ticks {
+  position: absolute;
+  inset: 0;
+}
+
 .clock-tick {
   position: absolute;
   width: 1px;
@@ -50,18 +62,45 @@
   background: rgba(242, 217, 255, .48);
   transform-origin: center;
 }
-.clock-tick.is-major { width: 2px; height: 11px; background: rgba(255, 222, 247, .88); }
+
+.clock-tick.is-major {
+  width: 2px;
+  height: 11px;
+  background: rgba(255, 222, 247, .88);
+}
+
 .clock-number {
   position: absolute;
   color: #f8e9ff;
   font-family: var(--serif);
-  font-size: clamp(1.15rem, 3.2vh, 1.55rem);
+  font-size: clamp(1.05rem, 3.2vh, 1.5rem);
   text-shadow: 0 0 10px rgba(224, 162, 255, .35);
 }
-.clock-number--12 { top: 9%; left: 50%; transform: translateX(-50%); }
-.clock-number--3 { top: 50%; right: 10%; transform: translateY(-50%); }
-.clock-number--6 { bottom: 9%; left: 50%; transform: translateX(-50%); }
-.clock-number--9 { top: 50%; left: 10%; transform: translateY(-50%); }
+
+.clock-number--12 {
+  top: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.clock-number--3 {
+  top: 50%;
+  right: 10%;
+  transform: translateY(-50%);
+}
+
+.clock-number--6 {
+  bottom: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.clock-number--9 {
+  top: 50%;
+  left: 10%;
+  transform: translateY(-50%);
+}
+
 .clock-hand {
   position: absolute;
   bottom: 50%;
@@ -70,25 +109,24 @@
   transform-origin: 50% 100%;
   transform: translateX(-50%) rotate(0deg);
 }
-/* The short hour hand stays at 12 throughout the twelve strikes. */
+
 .clock-hand--hour {
   z-index: 2;
   width: 5px;
   height: 24%;
   background: linear-gradient(to top, #eab9ed, #fff4ff);
-  box-shadow: 0 0 8px rgba(255, 191, 244, .32);
-  transform: translateX(-50%) rotate(0deg);
+  box-shadow: 0 0 7px rgba(255, 191, 244, .3);
 }
-/* The long minute hand makes one complete turn and returns to 12. */
+
 .clock-hand--minute {
   z-index: 3;
   width: 2.5px;
   height: 36%;
   background: linear-gradient(to top, #ff9acb, #fff8ff);
-  box-shadow: 0 0 10px rgba(255, 139, 210, .55);
-  transform: translateX(-50%) rotate(0deg);
+  box-shadow: 0 0 9px rgba(255, 139, 210, .5);
   transition: transform 430ms cubic-bezier(.22,.72,.24,1);
 }
+
 .clock-pin {
   position: absolute;
   z-index: 4;
@@ -99,53 +137,57 @@
   border: 2px solid #ffe8fb;
   border-radius: 50%;
   background: #d86bb8;
-  box-shadow: 0 0 12px rgba(255, 145, 219, .65);
+  box-shadow: 0 0 10px rgba(255, 145, 219, .6);
   transform: translate(-50%, -50%);
 }
-.clock-content.is-striking .clock-face { animation: clock-strike 360ms ease-out; }
-.clock-content.is-striking .clock-aura { animation: clock-aura-strike 360ms ease-out; }
-@keyframes clock-strike {
-  0% { box-shadow: 0 0 28px rgba(205, 107, 211, .2), inset 0 0 24px rgba(207, 135, 232, .09); }
-  35% { box-shadow: 0 0 48px rgba(255, 130, 212, .55), inset 0 0 34px rgba(255, 175, 231, .2); }
-  100% { box-shadow: 0 0 28px rgba(205, 107, 211, .2), inset 0 0 24px rgba(207, 135, 232, .09); }
-}
-@keyframes clock-aura-strike {
-  0% { transform: scale(1); }
-  35% { transform: scale(1.025); }
-  100% { transform: scale(1); }
-}
-.clock-content .button { margin-top: .25rem; min-width: 205px; }
-@media (max-height: 650px) {
-  .clock-content { gap: .75rem; }
-  .clock-aura { width: min(38vh, 260px); }
-  .clock-content .scene-title { font-size: clamp(2rem, 5vh, 3.5rem); }
+
+.clock-content.is-striking .clock-face {
+  animation: clock-strike 360ms ease-out;
 }
 
-/* ==================================
-   MOBILE RESPONSIVE — CLOCK
-================================== */
+.clock-content.is-striking .clock-aura {
+  animation: clock-aura-strike 360ms ease-out;
+}
+
+@keyframes clock-strike {
+  0%, 100% {
+    box-shadow: 0 0 26px rgba(205, 107, 211, .18), inset 0 0 22px rgba(207, 135, 232, .09);
+  }
+
+  35% {
+    box-shadow: 0 0 44px rgba(255, 130, 212, .48), inset 0 0 30px rgba(255, 175, 231, .17);
+  }
+}
+
+@keyframes clock-aura-strike {
+  0%, 100% {
+    transform: scale(1);
+  }
+
+  35% {
+    transform: scale(1.022);
+  }
+}
+
+.clock-content .button {
+  margin-top: .2rem;
+  min-width: 205px;
+}
 
 @media (max-width: 600px) {
   .clock-content {
-    width: 100%;
-    padding: calc(1rem + env(safe-area-inset-top))
-             1rem
-             calc(1rem + env(safe-area-inset-bottom));
-    gap: clamp(.85rem, 2.5vh, 1.35rem);
+    gap: clamp(.85rem, 2.4vh, 1.2rem);
+    padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
   }
 
   .clock-content .scene-title {
     max-width: 13ch;
-    font-size: clamp(2rem, 8vw, 3rem);
+    font-size: clamp(2rem, 8.5vw, 3.1rem);
     line-height: 1.12;
   }
 
   .clock-aura {
     width: min(72vw, 290px);
-  }
-
-  .clock-content .button {
-    min-width: 190px;
   }
 }
 
@@ -153,91 +195,46 @@
   .clock-aura {
     width: min(68vw, 245px);
   }
-
-  .clock-content .scene-title {
-    font-size: 2rem;
-  }
 }
 
-@media (max-height: 560px) {
+@media (max-height: 620px) {
   .clock-content {
     gap: .55rem;
     padding-block: .5rem;
   }
 
   .clock-aura {
-    width: min(42vh, 210px);
+    width: min(40vh, 235px);
   }
 
   .clock-content .scene-title {
-    font-size: clamp(1.7rem, 5vh, 2.5rem);
+    font-size: clamp(1.7rem, 5.2vh, 2.6rem);
   }
 }
 
-/* MOBILE TOUCH FIX — COUNTDOWN BUTTON */
-
-@media (max-width: 600px) {
-  .scene--clock.is-active {
-    z-index: 5;
-  }
-
-  .scene--clock .clock-content {
-    position: relative;
-    z-index: 10;
-    pointer-events: auto;
-  }
-
-  .scene--clock .scene-canvas {
-    pointer-events: none;
-  }
-
-  .scene--clock .clock-aura {
-    pointer-events: none;
-  }
-
-  .scene--clock #startCountdown {
-    position: relative;
-    z-index: 20;
-    display: inline-flex;
-    width: min(88vw, 340px);
-    min-width: 0;
-    min-height: 60px;
-    pointer-events: auto;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  }
+/* Reliable button hit area on touch devices and small screens. */
+.scene--clock .scene-canvas {
+  pointer-events: none;
 }
 
-/* MOBILE TOUCH FIX — COUNTDOWN BUTTON */
+.clock-content {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+.clock-content .button {
+  position: relative;
+  z-index: 3;
+  touch-action: manipulation;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
 
 @media (max-width: 600px) {
-  .scene--clock.is-active {
-    z-index: 5;
-  }
-
-  .scene--clock .clock-content {
-    position: relative;
-    z-index: 10;
-    pointer-events: auto;
-  }
-
-  .scene--clock .scene-canvas {
-    pointer-events: none;
-  }
-
-  .scene--clock .clock-aura {
-    pointer-events: none;
-  }
-
-  .scene--clock #startCountdown {
-    position: relative;
-    z-index: 20;
-    display: inline-flex;
+  .clock-content .button {
     width: min(88vw, 340px);
     min-width: 0;
-    min-height: 60px;
-    pointer-events: auto;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
+    min-height: 56px;
   }
 }
