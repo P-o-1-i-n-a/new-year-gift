@@ -1,238 +1,226 @@
-.scene--fireworks {
-  background:
-    radial-gradient(ellipse at 50% 42%, rgba(91, 38, 126, .18), transparent 52%),
-    linear-gradient(180deg, #07050f, #10091c 62%, #080611);
-}
-.fireworks-copy {
-  position: absolute;
-  z-index: 2;
-  top: 12%;
-  right: 1rem;
-  left: 1rem;
-  text-align: center;
-  opacity: 0;
-  transform: translateY(12px);
-  transition: opacity 750ms ease, transform 750ms ease;
-}
-.fireworks-copy.is-visible { opacity: 1; transform: translateY(0); }
-.fireworks-title { font-size: clamp(2.5rem, 7vw, 5.6rem); }
-.fireworks-copy .scene-subtitle { max-width: 680px; margin-inline: auto; }
-.envelope-reveal {
-  position: absolute;
-  z-index: 3;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: .2rem;
-  padding: 9rem 1rem 2rem;
-  visibility: hidden;
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 800ms ease, transform 800ms ease, visibility 800ms ease;
-}
-.envelope-reveal.is-visible { visibility: visible; opacity: 1; transform: translateY(0); }
-.envelope-message {
-  max-width: 90vw;
-  margin: 0 0 1rem;
-  color: #ead9f2;
-  font-family: var(--serif);
-  font-size: clamp(1.05rem, 2.5vw, 1.5rem);
-  font-style: italic;
-  line-height: 1.65;
-  text-align: center;
-  text-shadow: 0 0 16px rgba(220, 144, 255, .2);
-}
-.envelope-message span { color: #f2b5e5; }
-.envelope-wrap {
-  display: grid;
-  width: min(76vw, 350px);
-  height: clamp(155px, 27vh, 210px);
-  margin-bottom: 1.1rem;
-  perspective: 800px;
-  place-items: center;
-}
-.envelope {
-  position: relative;
-  width: 100%;
-  height: 72%;
-  filter: drop-shadow(0 14px 24px rgba(193, 81, 175, .2));
-  transform: translateY(12px) scale(.9);
-  transition: transform 850ms cubic-bezier(.16,.8,.2,1);
-}
-.envelope-reveal.is-visible .envelope { transform: translateY(0) scale(1); }
-.envelope-back, .envelope-front, .envelope-flap, .letter-peek { position: absolute; inset: 0; border-radius: 8px; }
-.envelope-back { border: 1px solid rgba(255, 220, 255, .32); background: linear-gradient(135deg, #a66bb0, #6c4a91 65%, #533d78); }
-.letter-peek { top: -18%; right: 8%; bottom: 14%; left: 8%; background: linear-gradient(145deg, #fff5fb, #ead7f0); box-shadow: 0 0 16px rgba(255, 212, 247, .14); transition: transform 650ms ease 200ms; }
-.envelope-front { top: 34%; border: 1px solid rgba(255, 226, 255, .18); background: linear-gradient(145deg, #b47cbd, #805b9b); clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%); }
-.envelope-flap { z-index: 3; height: 64%; background: linear-gradient(145deg, #d3a0cf, #8e68a5); clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: top center; transition: transform 650ms ease; backface-visibility: hidden; }
-.wax-seal {
-  position: absolute;
-  z-index: 4;
-  top: 53%;
-  left: 50%;
-  display: grid;
-  width: 42px;
-  height: 42px;
-  place-items: center;
-  border: 1px solid rgba(255, 222, 244, .65);
-  border-radius: 50%;
-  color: #ffe4f5;
-  background: radial-gradient(circle at 35% 30%, #f49bc9, #a94483 72%);
-  box-shadow: 0 0 17px rgba(255, 112, 190, .38);
-  font-family: var(--serif);
-  font-size: 1.45rem;
-  transform: translate(-50%, -50%);
-  transition: opacity 250ms ease, transform 250ms ease;
-}
-.envelope.is-opening .envelope-flap { transform: rotateX(180deg); }
-.envelope.is-opening .letter-peek { transform: translateY(-30%); }
-.envelope.is-opening .wax-seal { opacity: 0; transform: translate(-50%, -50%) scale(.6); }
-.envelope-reveal .button { min-width: 205px; }
-@media (max-height: 680px) {
-  .fireworks-copy { top: 6%; }
-  .envelope-reveal { padding-top: 6.5rem; }
-  .envelope-wrap { height: 150px; margin-bottom: .4rem; }
-}
-@media (max-width: 480px) {
-  .fireworks-copy { top: 9%; }
-  .envelope-reveal { padding-top: 8rem; }
+const TAU = Math.PI * 2;
+const COLORS = [326, 342, 286, 302, 42, 315];
+const MAX_PARTICLES = 160;
+const MAX_ROCKETS = 2;
+const FRAME_INTERVAL = 1000 / 30;
+
+function random(min, max) {
+  return min + Math.random() * (max - min);
 }
 
-/* ==================================
-   MOBILE RESPONSIVE — FIREWORKS
-================================== */
-
-@media (max-width: 600px) {
-  .fireworks-copy {
-    top: calc(7% + env(safe-area-inset-top));
-    left: 1rem;
-    right: 1rem;
+export function startFireworks(canvas, { onEnvelopeReady } = {}) {
+  if (!(canvas instanceof HTMLCanvasElement)) {
+    console.error("[FIREWORKS] Canvas element not found.");
+    return { stop() {} };
   }
 
-  .fireworks-title {
-    font-size: clamp(2.15rem, 9vw, 3.5rem);
-    line-height: 1.12;
+  const ctx = canvas.getContext("2d", { alpha: true });
+  if (!ctx) {
+    console.error("[FIREWORKS] Could not create a 2D canvas context.");
+    return { stop() {} };
   }
 
-  .fireworks-copy .scene-subtitle {
-    max-width: 300px;
-    font-size: 1rem;
-    line-height: 1.5;
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+  let raf = 0;
+  let lastFrame = 0;
+  let elapsed = 0;
+  let lastLaunch = -1;
+  let stopped = false;
+  let envelopeTimer = 0;
+
+  const particles = [];
+  const rockets = [];
+  const stars = [];
+
+  function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    canvas.width = Math.max(1, Math.round(width * dpr));
+    canvas.height = Math.max(1, Math.round(height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    stars.length = 0;
+    for (let index = 0; index < 26; index += 1) {
+      stars.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        radius: random(0.5, 1.2),
+        alpha: random(0.12, 0.42),
+        phase: random(0, TAU)
+      });
+    }
   }
 
-  .envelope-reveal {
-    padding: 7rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  function burst(x, y, hue, requestedCount = 28) {
+    const count = Math.min(requestedCount, MAX_PARTICLES - particles.length);
+    if (count <= 0) return;
+
+    const offset = random(0, TAU);
+    for (let index = 0; index < count; index += 1) {
+      const angle = offset + (index / count) * TAU + random(-0.035, 0.035);
+      const speed = random(48, 145);
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: random(0.9, 1.55),
+        maxLife: 1.55,
+        size: random(1.2, 2.4),
+        hue: hue + random(-15, 15)
+      });
+    }
   }
 
-  .envelope-wrap {
-    width: min(82vw, 320px);
-    height: clamp(145px, 25vh, 190px);
-    margin-bottom: .8rem;
+  function launchRocket() {
+    if (rockets.length >= MAX_ROCKETS) return;
+    rockets.push({
+      x: random(width * 0.16, width * 0.84),
+      y: height + 8,
+      targetY: random(height * 0.18, height * 0.47),
+      speed: random(245, 330),
+      hue: COLORS[Math.floor(Math.random() * COLORS.length)]
+    });
   }
 
-  .envelope-message {
-    font-size: clamp(1rem, 4vw, 1.2rem);
-    line-height: 1.5;
+  function drawStars(now) {
+    for (const star of stars) {
+      const twinkle = 0.72 + Math.sin(now * 0.001 + star.phase) * 0.28;
+      ctx.globalAlpha = star.alpha * twinkle;
+      ctx.fillStyle = "#f8eaff";
+      ctx.beginPath();
+      ctx.arc(star.x, star.y, star.radius, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
-  .wax-seal {
-    width: 36px;
-    height: 36px;
-    font-size: 1.2rem;
+  function drawRockets(delta) {
+    for (let index = rockets.length - 1; index >= 0; index -= 1) {
+      const rocket = rockets[index];
+      const previousY = rocket.y;
+      rocket.y -= rocket.speed * delta;
+
+      ctx.strokeStyle = `hsla(${rocket.hue}, 100%, 78%, .58)`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(rocket.x, previousY);
+      ctx.lineTo(rocket.x, rocket.y);
+      ctx.stroke();
+
+      ctx.fillStyle = `hsl(${rocket.hue}, 100%, 88%)`;
+      ctx.beginPath();
+      ctx.arc(rocket.x, rocket.y, 2.1, 0, TAU);
+      ctx.fill();
+
+      if (rocket.y <= rocket.targetY) {
+        burst(rocket.x, rocket.y, rocket.hue, 25);
+        rockets.splice(index, 1);
+      }
+    }
   }
 
-  .envelope-reveal .button {
-    min-width: 185px;
-  }
-}
+  function drawParticles(delta) {
+    for (let index = particles.length - 1; index >= 0; index -= 1) {
+      const particle = particles[index];
+      particle.life -= delta;
 
-@media (max-width: 600px) and (max-height: 700px) {
-  .envelope-reveal {
-    padding-top: 5.8rem;
-  }
+      if (particle.life <= 0) {
+        particles.splice(index, 1);
+        continue;
+      }
 
-  .envelope-wrap {
-    height: 135px;
-    margin-bottom: .5rem;
-  }
-}
+      particle.vx *= Math.pow(0.984, delta * 30);
+      particle.vy = particle.vy * Math.pow(0.985, delta * 30) + 32 * delta;
+      particle.x += particle.vx * delta;
+      particle.y += particle.vy * delta;
 
-.envelope-reveal .button {
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  position: relative;
-  z-index: 5;
-}
-
-/* ==================================
-   MOBILE BUTTON TOUCH FIX
-================================== */
-
-@media (max-width: 600px) {
-
-  /* Keep decorative elements from intercepting touches */
-  .fireworks-copy,
-  .envelope-message,
-  .envelope-wrap {
-    pointer-events: none;
+      ctx.globalAlpha = Math.min(1, particle.life / 0.45);
+      ctx.fillStyle = `hsl(${particle.hue}, 100%, 76%)`;
+      ctx.beginPath();
+      ctx.arc(particle.x, particle.y, particle.size, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
-  /* Keep the envelope layer above the fireworks */
-  .envelope-reveal {
-    position: absolute;
-    inset: 0;
-    z-index: 10;
-    isolation: isolate;
-    pointer-events: auto;
+  function draw(now) {
+    if (stopped || document.hidden) {
+      raf = 0;
+      return;
+    }
+
+    if (now - lastFrame < FRAME_INTERVAL) {
+      raf = requestAnimationFrame(draw);
+      return;
+    }
+
+    const delta = Math.min(0.05, (now - (lastFrame || now)) / 1000);
+    lastFrame = now;
+    elapsed += delta;
+
+    ctx.clearRect(0, 0, width, height);
+    drawStars(now);
+
+    if (elapsed < 4.4 && elapsed - lastLaunch >= 0.82) {
+      launchRocket();
+      lastLaunch = elapsed;
+    }
+
+    drawRockets(delta);
+    drawParticles(delta);
+    raf = requestAnimationFrame(draw);
   }
 
-  /* Make the button easy to tap */
-  .envelope-reveal .button {
-    position: absolute !important;
-
-    left: 50%;
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-
-    z-index: 100 !important;
-
-    width: min(88vw, 340px);
-    min-width: 0;
-    min-height: 60px;
-
-    padding: 0 24px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    transform: translateX(-50%);
-
-    pointer-events: auto !important;
-    touch-action: manipulation;
-
-    -webkit-tap-highlight-color: transparent;
-    -webkit-user-select: none;
-    user-select: none;
+  function resume() {
+    if (stopped || raf || document.hidden) return;
+    lastFrame = 0;
+    raf = requestAnimationFrame(draw);
   }
 
-  .envelope-reveal .button:hover:not(:disabled) {
-    transform: translateX(-50%);
+  function handleVisibility() {
+    if (document.hidden) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    } else {
+      resume();
+    }
   }
 
-  .envelope-reveal .button:disabled {
-    pointer-events: none;
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    cancelAnimationFrame(raf);
+    window.clearTimeout(envelopeTimer);
+    window.removeEventListener("resize", resize);
+    document.removeEventListener("visibilitychange", handleVisibility);
+    particles.length = 0;
+    rockets.length = 0;
+    stars.length = 0;
+    ctx.clearRect(0, 0, width, height);
   }
-}
 
-/* Extra adjustment for short phone screens */
-@media (max-width: 600px) and (max-height: 700px) {
-  .envelope-reveal .button {
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  function finish() {
+    if (stopped) return;
+    stop();
+    console.log("[FIREWORKS] Fireworks finished; revealing the envelope.");
+    if (typeof onEnvelopeReady === "function") onEnvelopeReady();
   }
 
-  .envelope-wrap {
-    height: 125px;
-  }
+  resize();
+  burst(width * 0.5, height * 0.31, 322, 34);
+  burst(width * 0.25, height * 0.38, 285, 26);
+  burst(width * 0.75, height * 0.34, 342, 26);
+  resume();
+
+  window.addEventListener("resize", resize, { passive: true });
+  document.addEventListener("visibilitychange", handleVisibility);
+
+  envelopeTimer = window.setTimeout(finish, 5200);
+  console.log("[FIREWORKS] Lightweight animation started.");
+
+  return { stop };
 }
