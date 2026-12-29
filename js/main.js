@@ -2,7 +2,7 @@
 import { initClock } from "./clock.js?v=20261229-2";
 import { startFireworks } from "./fireworks.js?v=20261229-5";
 import { initLetter } from "./letter.js?v=20261229-2";
-import { MovingHeart } from "./heart.js?v=20261229-7";
+import { MovingHeart } from "./heart.js?v=20261229-8";
 import { LOVE_PHRASES } from "./phrases.js?v=20261229-2";
 
 const clockScene = document.querySelector("#clockScene");
