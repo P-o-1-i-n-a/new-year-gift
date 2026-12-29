@@ -1,3 +1,4 @@
+
 const TAU = Math.PI * 2;
 
 function randomBetween(min, max) {
@@ -26,6 +27,7 @@ function heartPath(ctx, centerX, centerY, width, height, scale = 1) {
 
   ctx.beginPath();
   ctx.moveTo(centerX, centerY - h * 0.17);
+
   ctx.bezierCurveTo(
     centerX - w * 0.02,
     centerY - h * 0.55,
@@ -34,6 +36,7 @@ function heartPath(ctx, centerX, centerY, width, height, scale = 1) {
     centerX - w * 0.5,
     centerY - h * 0.16
   );
+
   ctx.bezierCurveTo(
     centerX - w * 0.48,
     centerY + h * 0.12,
@@ -42,6 +45,7 @@ function heartPath(ctx, centerX, centerY, width, height, scale = 1) {
     centerX,
     centerY + h * 0.51
   );
+
   ctx.bezierCurveTo(
     centerX + w * 0.18,
     centerY + h * 0.36,
@@ -50,6 +54,7 @@ function heartPath(ctx, centerX, centerY, width, height, scale = 1) {
     centerX + w * 0.5,
     centerY - h * 0.16
   );
+
   ctx.bezierCurveTo(
     centerX + w * 0.52,
     centerY - h * 0.54,
@@ -58,6 +63,7 @@ function heartPath(ctx, centerX, centerY, width, height, scale = 1) {
     centerX,
     centerY - h * 0.17
   );
+
   ctx.closePath();
 }
 
@@ -66,19 +72,23 @@ export class MovingHeart {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d", { alpha: true });
 
-    this.phrases = Array.isArray(phrases) && phrases.length > 0
+    this.phrases = Array.isArray(phrases) && phrases.length
       ? phrases
       : ["I love you", "Te amo", "Je t'aime"];
 
     this.width = 0;
     this.height = 0;
     this.dpr = 1;
-    this.isMobile = window.matchMedia("(max-width: 700px)").matches;
 
     this.centerX = 0;
     this.centerY = 0;
     this.heartWidth = 0;
     this.heartHeight = 0;
+
+    this.isMobile = window.matchMedia("(max-width: 700px)").matches;
+    this.reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
 
     this.rows = [];
     this.flyingPhrases = [];
@@ -91,11 +101,6 @@ export class MovingHeart {
 
     this.isRunning = false;
     this.isPageVisible = !document.hidden;
-    this.reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-
-    this.frameInterval = this.isMobile ? 1000 / 30 : 0;
 
     this.handleResize = this.resize.bind(this);
     this.handleVisibility = this.onVisibilityChange.bind(this);
@@ -162,13 +167,11 @@ export class MovingHeart {
       "(max-width: 700px)"
     ).matches;
 
-    // Lower canvas resolution on phones.
+    // Lower resolution on phones, without limiting animation FPS.
     this.dpr = Math.min(
       window.devicePixelRatio || 1,
-      this.isMobile ? 1 : 2
+      this.isMobile ? 1 : 1.5
     );
-
-    this.frameInterval = this.isMobile ? 1000 / 30 : 0;
 
     this.canvas.width = Math.round(this.width * this.dpr);
     this.canvas.height = Math.round(this.height * this.dpr);
@@ -208,7 +211,7 @@ export class MovingHeart {
     );
 
     const rowGap = fontSize * (
-      this.isMobile ? 1.7 : 1.42
+      this.isMobile ? 1.65 : 1.42
     );
 
     const firstY = -this.heartHeight * 0.445;
@@ -235,7 +238,6 @@ export class MovingHeart {
       );
 
       const tape = `${linePhrases.join(separator)}${separator}`;
-
       const fontWeight = index % 5 === 0 ? 700 : 600;
 
       this.ctx.font =
@@ -259,7 +261,8 @@ export class MovingHeart {
     });
   }
 
-  getRandomHeartPoint() {
+  // Generate positions on a particular side and vertical zone.
+  getRandomHeartPoint(side = 1, band = [-0.46, 0.46]) {
     const ctx = this.ctx;
 
     const sampleWidth = this.heartWidth * 0.94;
@@ -270,36 +273,29 @@ export class MovingHeart {
 
     heartPath(ctx, 0, 0, sampleWidth, sampleHeight);
 
-    let point = { x: 0, y: 0 };
-    let found = false;
+    const minY = band[0] * sampleHeight;
+    const maxY = band[1] * sampleHeight;
 
-    for (let attempt = 0; attempt < 120; attempt += 1) {
-      const x = randomBetween(
-        -sampleWidth * 0.5,
-        sampleWidth * 0.5
-      );
-
-      const y = randomBetween(
-        -sampleHeight * 0.55,
-        sampleHeight * 0.52
-      );
+    for (let attempt = 0; attempt < 500; attempt += 1) {
+      const x = side * randomBetween(0, sampleWidth * 0.49);
+      const y = randomBetween(minY, maxY);
 
       if (ctx.isPointInPath(x, y)) {
-        point = { x, y };
-        found = true;
-        break;
+        ctx.restore();
+        return { x, y };
       }
     }
 
     ctx.restore();
 
-    return found
-      ? point
-      : { x: randomBetween(-20, 20), y: 0 };
+    return {
+      x: side * sampleWidth * 0.12,
+      y: (minY + maxY) / 2
+    };
   }
 
-  createFlyingPhrase(initial = false) {
-    const point = this.getRandomHeartPoint();
+  createFlyingPhrase(initial = false, side = 1, band = [-0.46, 0.46]) {
+    const point = this.getRandomHeartPoint(side, band);
 
     const baseFontSize = Math.max(
       10,
@@ -309,11 +305,21 @@ export class MovingHeart {
     return {
       x: point.x,
       y: point.y,
-      z: initial ? randomBetween(0.03, 0.97) : 0,
-      speed: randomBetween(0.2, 0.34),
+
+      side,
+      band,
+
+      z: initial ? randomBetween(0.05, 0.82) : 0,
+
+      // Faster movement, particularly on mobile.
+      speed: this.isMobile
+        ? randomBetween(0.58, 0.78)
+        : randomBetween(0.44, 0.64),
+
       phrase: this.phrases[
         Math.floor(Math.random() * this.phrases.length)
       ],
+
       fontSize: baseFontSize * randomBetween(0.88, 1.12),
       fontWeight: Math.random() > 0.28 ? 700 : 600,
       hue: randomBetween(302, 354),
@@ -324,28 +330,32 @@ export class MovingHeart {
   }
 
   createFlyingPhrases() {
-    const count = this.isMobile
-      ? 16
-      : Math.min(
-          68,
-          Math.max(34, Math.floor(this.width / 17))
-        );
+    // Every pair contains one phrase on each side.
+    // Four vertical zones keep the whole heart populated.
+    const bands = [
+      [-0.47, -0.23],
+      [-0.23, 0],
+      [0, 0.23],
+      [0.23, 0.46]
+    ];
+
+    const count = this.isMobile ? 28 : 52;
 
     this.flyingPhrases = Array.from(
       { length: count },
-      () => this.createFlyingPhrase(true)
+      (_, index) => {
+        const side = index % 2 === 0 ? -1 : 1;
+        const band = bands[Math.floor(index / 2) % bands.length];
+
+        return this.createFlyingPhrase(true, side, band);
+      }
     );
   }
 
   createBackgroundParticles() {
     const starCount = this.isMobile
-      ? 26
-      : Math.min(
-          115,
-          Math.max(48, Math.floor(
-            (this.width * this.height) / 10500
-          ))
-        );
+      ? 22
+      : 85;
 
     this.stars = Array.from(
       { length: starCount },
@@ -359,7 +369,7 @@ export class MovingHeart {
       })
     );
 
-    const sparkleCount = this.isMobile ? 14 : 42;
+    const sparkleCount = this.isMobile ? 12 : 36;
 
     this.sparkles = Array.from(
       { length: sparkleCount },
@@ -379,16 +389,9 @@ export class MovingHeart {
     );
   }
 
+  // Use the browser's native animation timing for smoother motion.
   animate = (timestamp) => {
     if (!this.isRunning || !this.isPageVisible) return;
-
-    if (
-      this.frameInterval > 0 &&
-      timestamp - this.lastFrame < this.frameInterval
-    ) {
-      this.animationId = requestAnimationFrame(this.animate);
-      return;
-    }
 
     const delta = Math.min(
       (timestamp - this.lastFrame) / 1000,
@@ -469,9 +472,9 @@ export class MovingHeart {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, this.width, this.height);
 
+    // Keep decorative orbit curves on desktop only.
     if (this.isMobile) return;
 
-    // Decorative orbit curves are retained on desktop only.
     ctx.save();
 
     ctx.translate(this.centerX, this.centerY);
@@ -483,31 +486,24 @@ export class MovingHeart {
     ctx.beginPath();
 
     ctx.ellipse(
-      0,
-      0,
+      0, 0,
       this.heartWidth * 0.68,
       this.heartHeight * 0.68,
-      0,
-      0,
-      TAU
+      0, 0, TAU
     );
 
     ctx.stroke();
 
     ctx.rotate(0.4);
-
     ctx.strokeStyle = "rgba(160, 111, 255, 0.045)";
 
     ctx.beginPath();
 
     ctx.ellipse(
-      0,
-      0,
+      0, 0,
       this.heartWidth * 0.76,
       this.heartHeight * 0.58,
-      0,
-      0,
-      TAU
+      0, 0, TAU
     );
 
     ctx.stroke();
@@ -521,7 +517,8 @@ export class MovingHeart {
       const twinkle =
         0.5 + Math.sin(time * star.speed + star.phase) * 0.5;
 
-      const alpha = star.alpha * (0.35 + twinkle * 0.65);
+      const alpha =
+        star.alpha * (0.35 + twinkle * 0.65);
 
       ctx.beginPath();
 
@@ -596,38 +593,8 @@ export class MovingHeart {
         row.y +
         Math.sin(time * 0.32 + row.phase) * 0.7;
 
-      const hueDrift =
-        Math.sin(time * 0.19 + row.phase) * 18;
-
-      const lightPulse =
-        73 + Math.sin(time * 0.7 + row.phase) * 4;
-
-      const gradient = ctx.createLinearGradient(
-        this.centerX - this.heartWidth * 0.55,
-        y,
-        this.centerX + this.heartWidth * 0.55,
-        y
-      );
-
-      gradient.addColorStop(
-        0,
-        `hsla(${332 + hueDrift}, 100%, ${lightPulse}%, 0.98)`
-      );
-
-      gradient.addColorStop(
-        0.35,
-        `hsla(${292 + hueDrift}, 100%, 78%, 0.98)`
-      );
-
-      gradient.addColorStop(
-        0.7,
-        `hsla(${350 + hueDrift}, 100%, 78%, 0.98)`
-      );
-
-      gradient.addColorStop(
-        1,
-        `hsla(${316 + hueDrift}, 100%, 76%, 0.98)`
-      );
+      const hue =
+        326 + Math.sin(time * 0.19 + row.phase) * 18;
 
       ctx.save();
 
@@ -636,12 +603,28 @@ export class MovingHeart {
 
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
-      ctx.fillStyle = gradient;
       ctx.globalAlpha = row.opacity;
 
-      // Glow is disabled on mobile to reduce rendering cost.
-      ctx.shadowColor = `hsla(${326 + hueDrift}, 100%, 68%, 0.42)`;
+      // No expensive text shadows on phones.
       ctx.shadowBlur = this.isMobile ? 0 : 5;
+      ctx.shadowColor = `hsla(${hue}, 100%, 68%, 0.42)`;
+
+      if (this.isMobile) {
+        ctx.fillStyle = `hsl(${hue}, 100%, 78%)`;
+      } else {
+        const gradient = ctx.createLinearGradient(
+          this.centerX - this.heartWidth * 0.55,
+          y,
+          this.centerX + this.heartWidth * 0.55,
+          y
+        );
+
+        gradient.addColorStop(0, `hsla(${hue + 6}, 100%, 73%, 0.98)`);
+        gradient.addColorStop(0.5, `hsla(${hue - 30}, 100%, 80%, 0.98)`);
+        gradient.addColorStop(1, `hsla(${hue + 24}, 100%, 76%, 0.98)`);
+
+        ctx.fillStyle = gradient;
+      }
 
       const startX =
         this.centerX - row.tapeWidth * 0.5 - row.offset;
@@ -708,21 +691,26 @@ export class MovingHeart {
       particle.z +=
         delta *
         particle.speed *
-        (this.reduceMotion ? 0.38 : 1);
+        (this.reduceMotion ? 0.7 : 1);
 
       if (particle.z > 1.08) {
-        particle = this.createFlyingPhrase(false);
+        particle = this.createFlyingPhrase(
+          false,
+          particle.side,
+          particle.band
+        );
+
         this.flyingPhrases[index] = particle;
       }
 
       const depth = particle.z;
 
       const perspective =
-        1 + Math.pow(depth, 1.18) * 2.35;
+        1 + Math.pow(depth, 1.12) * 1.85;
 
       const drift =
         Math.sin(time * 0.72 + particle.phase) *
-        (1.2 + depth * 2.8);
+        (0.8 + depth * 2);
 
       const x =
         this.centerX + particle.x * perspective + drift;
@@ -730,10 +718,10 @@ export class MovingHeart {
       const y =
         centerY +
         particle.y * perspective +
-        Math.cos(time * 0.62 + particle.phase) * 2.2;
+        Math.cos(time * 0.62 + particle.phase) * 2;
 
-      const fadeIn = smoothstep(0, 0.075, depth);
-      const fadeOut = 1 - smoothstep(0.5, 1.08, depth);
+      const fadeIn = smoothstep(0, 0.09, depth);
+      const fadeOut = 1 - smoothstep(0.76, 1.08, depth);
 
       const alpha =
         fadeIn * fadeOut * particle.opacity * 0.94;
@@ -750,12 +738,11 @@ export class MovingHeart {
       }
 
       const fontSize =
-        particle.fontSize * (0.88 + depth * 1.72);
+        particle.fontSize * (0.88 + depth * 1.55);
 
-      const hueShift =
+      const hue =
+        particle.hue +
         Math.sin(time * 0.48 + particle.phase) * 13;
-
-      const hue = particle.hue + hueShift;
 
       ctx.save();
 
@@ -772,52 +759,40 @@ export class MovingHeart {
       ctx.font =
         `${particle.fontWeight} ${fontSize}px "Segoe UI", "Arial", sans-serif`;
 
-      const textWidth = Math.max(
-        35,
-        ctx.measureText(particle.phrase).width
-      );
+      if (this.isMobile) {
+        // Lightweight rendering on mobile.
+        ctx.fillStyle = `hsl(${hue}, 100%, 82%)`;
+        ctx.globalAlpha = alpha;
+        ctx.shadowBlur = 0;
+        ctx.fillText(particle.phrase, 0, 0);
+      } else {
+        const textWidth = Math.max(
+          35,
+          ctx.measureText(particle.phrase).width
+        );
 
-      const textGradient = ctx.createLinearGradient(
-        -textWidth * 0.5,
-        0,
-        textWidth * 0.5,
-        0
-      );
+        const gradient = ctx.createLinearGradient(
+          -textWidth * 0.5,
+          0,
+          textWidth * 0.5,
+          0
+        );
 
-      textGradient.addColorStop(
-        0,
-        `hsla(${hue - 17}, 100%, 78%, 1)`
-      );
+        gradient.addColorStop(0, `hsla(${hue - 17}, 100%, 78%, 1)`);
+        gradient.addColorStop(0.52, `hsla(${hue + 5}, 100%, 88%, 1)`);
+        gradient.addColorStop(1, `hsla(${hue + 23}, 100%, 75%, 1)`);
 
-      textGradient.addColorStop(
-        0.52,
-        `hsla(${hue + 5}, 100%, 88%, 1)`
-      );
+        ctx.fillStyle = gradient;
 
-      textGradient.addColorStop(
-        1,
-        `hsla(${hue + 23}, 100%, 75%, 1)`
-      );
-
-      ctx.fillStyle = textGradient;
-
-      // Extra glow and echo are retained only on desktop.
-      if (!this.isMobile) {
         ctx.globalAlpha = alpha * 0.13;
-        ctx.shadowColor =
-          `hsla(${hue}, 100%, 70%, 0.8)`;
-
+        ctx.shadowColor = `hsla(${hue}, 100%, 70%, 0.8)`;
         ctx.shadowBlur = 17 + depth * 12;
+        ctx.fillText(particle.phrase, 0, 0);
 
+        ctx.globalAlpha = alpha;
+        ctx.shadowBlur = 8 + depth * 13;
         ctx.fillText(particle.phrase, 0, 0);
       }
-
-      ctx.globalAlpha = alpha;
-      ctx.shadowBlur = this.isMobile
-        ? 0
-        : 8 + depth * 13;
-
-      ctx.fillText(particle.phrase, 0, 0);
 
       ctx.restore();
     }
@@ -826,7 +801,8 @@ export class MovingHeart {
   drawHeartOutline(time, centerY, pulse) {
     const ctx = this.ctx;
 
-    const hue = 326 + Math.sin(time * 0.22) * 15;
+    const hue =
+      326 + Math.sin(time * 0.22) * 15;
 
     ctx.save();
 
@@ -839,14 +815,10 @@ export class MovingHeart {
       pulse * 1.012
     );
 
-    ctx.strokeStyle =
-      `hsla(${hue}, 100%, 67%, 0.12)`;
-
+    ctx.strokeStyle = `hsla(${hue}, 100%, 67%, 0.12)`;
     ctx.lineWidth = this.isMobile ? 4 : 9;
-    ctx.shadowColor =
-      `hsla(${hue}, 100%, 66%, 0.5)`;
-
-    ctx.shadowBlur = this.isMobile ? 7 : 28;
+    ctx.shadowColor = `hsla(${hue}, 100%, 66%, 0.5)`;
+    ctx.shadowBlur = this.isMobile ? 2 : 28;
 
     ctx.stroke();
     ctx.restore();
@@ -875,11 +847,8 @@ export class MovingHeart {
 
     ctx.strokeStyle = outline;
     ctx.lineWidth = 1.15;
-
-    ctx.shadowColor =
-      `hsla(${hue}, 100%, 70%, 0.7)`;
-
-    ctx.shadowBlur = this.isMobile ? 3 : 12;
+    ctx.shadowColor = `hsla(${hue}, 100%, 70%, 0.7)`;
+    ctx.shadowBlur = this.isMobile ? 1 : 12;
 
     ctx.stroke();
     ctx.restore();
