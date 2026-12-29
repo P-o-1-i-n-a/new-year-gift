@@ -223,3 +223,10 @@ button:focus-visible { outline: 2px solid #ffd1ed; outline-offset: 4px; }
     font-size: 11px;
   }
 }
+
+/* FIX: prevent hidden scenes from blocking buttons */
+
+.scene:not(.is-active),
+.scene:not(.is-active) * {
+  pointer-events: none !important;
+}
